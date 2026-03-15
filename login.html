@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login / Register</title>
+
+  <!--
+    ============================================================
+    WHAT IS THIS FILE?
+    - A single HTML file that acts as both a frontend (what you see)
+      and a "database" using the browser's built-in localStorage.
+
+    WHAT IS localStorage?
+    - Every browser has a small built-in storage (like a mini database).
+    - You can save data with:  localStorage.setItem("key", "value")
+    - You can read data with:  localStorage.getItem("key")
+    - You can delete data with: localStorage.removeItem("key")
+    - Data stays saved even after you close and reopen the browser.
+
+    HOW DOES THIS RELATE TO REAL DATABASES?
+    - In real apps you would send login data to a server (Java/Spring Boot)
+      which then saves it to MySQL, PostgreSQL, etc.
+    - localStorage is the browser-side equivalent — great for learning!
+    ============================================================
+  -->
+
+  <style>
+    /* ---- RESET & BASE ---- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ---- CARD CONTAINER ---- */
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    h1 {
+      color: #e94560;
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      color: rgba(255, 255, 255, 0.5);
+      text-align: center;
+      font-size: 13px;
+      margin-bottom: 30px;
+    }
+
+    /* ---- TABS (Login / Register) ---- */
+    .tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+      background: #e94560;
+      color: #fff;
+      border-radius: 8px;
+    }
+
+    /* ---- FORMS ---- */
+    .form-section {
+      display: none; /* hidden by default */
+    }
+
+    .form-section.active {
+      display: block; /* shown when tab is active */
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 13px;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    input:focus {
+      border-color: #e94560;
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ---- SUBMIT BUTTON ---- */
+    .btn {
+      width: 100%;
+      padding: 13px;
+      background: #e94560;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.3s, transform 0.1s;
+      margin-top: 6px;
+    }
+
+    .btn:hover {
+      background: #c73652;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ---- MESSAGE BOX ---- */
+    .message {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      display: none; /* hidden until a message is set */
+    }
+
+    .message.success {
+      background: rgba(46, 213, 115, 0.15);
+      border: 1px solid rgba(46, 213, 115, 0.4);
+      color: #2ed573;
+      display: block;
+    }
+
+    .message.error {
+      background: rgba(233, 69, 96, 0.15);
+      border: 1px solid rgba(233, 69, 96, 0.4);
+      color: #e94560;
+      display: block;
+    }
+
+    /* ---- WELCOME SCREEN (shown after login) ---- */
+    .welcome {
+      text-align: center;
+      display: none;
+    }
+
+    .welcome.active {
+      display: block;
+    }
+
+    .welcome h2 {
+      color: #2ed573;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .welcome p {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .user-info-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .user-info-box p {
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .user-info-box span {
+      color: #e94560;
+      font-weight: 600;
+    }
+
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-logout:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* ---- DATABASE VIEWER (for learning) ---- */
+    .db-section {
+      margin-top: 30px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 20px;
+    }
+
+    .db-title {
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .db-viewer {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #2ed573;
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+
+    <!-- ==========================================
+         MAIN FORM AREA (login + register tabs)
+         ========================================== -->
+    <div id="formArea">
+      <h1>PracticeWeb</h1>
+      <p class="subtitle">Learn frontend + database concepts</p>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+        <button class="tab-btn"       onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginSection" class="form-section active">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" />
+        </div>
+        <button class="btn" onclick="handleLogin()">Login</button>
+        <div id="loginMsg" class="message"></div>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerSection" class="form-section">
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password</label>
+          <input type="password" id="regPassword" placeholder="Create a password (min 6 chars)" />
+        </div>
+        <button class="btn" onclick="handleRegister()">Create Account</button>
+        <div id="registerMsg" class="message"></div>
+      </div>
+
+      <!-- DATABASE VIEWER (educational — shows what's stored) -->
+      <div class="db-section">
+        <div class="db-title">localStorage "database" contents</div>
+        <div class="db-viewer" id="dbViewer">// No users registered yet.</div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         WELCOME SCREEN (shown after successful login)
+         ========================================== -->
+    <div class="welcome" id="welcomeArea">
+      <h2>Login Successful!</h2>
+      <p>You are now logged in.</p>
+      <div class="user-info-box">
+        <p>Name: <span id="welcomeName"></span></p>
+        <p>Email: <span id="welcomeEmail"></span></p>
+        <p>Registered: <span id="welcomeDate"></span></p>
+      </div>
+      <button class="btn btn-logout" onclick="handleLogout()">Logout</button>
+    </div>
+
+  </div>
+
+  <script>
+    /*
+    ================================================================
+    JAVASCRIPT — THE "BRAIN" OF THE PAGE
+    ================================================================
+    This script handles three things:
+      1. Switching between Login and Register tabs
+      2. Saving user data to localStorage (like INSERT INTO database)
+      3. Reading user data from localStorage (like SELECT FROM database)
+    ================================================================
+    */
+
+    /* ---- DATABASE HELPERS ----
+       We store all users as a JSON array in one localStorage key.
+       JSON = JavaScript Object Notation — a text format for data.
+    */
+
+    // KEY used to store users in localStorage (like a table name)
+    const DB_KEY = "practiceWebUsers";
+
+    /**
+     * getAllUsers — reads all users from localStorage.
+     * Like: SELECT * FROM users;
+     */
+    function getAllUsers() {
+      const raw = localStorage.getItem(DB_KEY); // get raw text
+      return raw ? JSON.parse(raw) : [];         // convert text -> array
+    }
+
+    /**
+     * saveAllUsers — writes the users array back to localStorage.
+     * Like: INSERT / UPDATE in a database.
+     */
+    function saveAllUsers(users) {
+      localStorage.setItem(DB_KEY, JSON.stringify(users)); // convert array -> text
+      refreshDbViewer(); // update the visual viewer on screen
+    }
+
+    /**
+     * findUserByEmail — searches for one user by email.
+     * Like: SELECT * FROM users WHERE email = ?;
+     */
+    function findUserByEmail(email) {
+      const users = getAllUsers();
+      return users.find(u => u.email === email.toLowerCase()) || null;
+    }
+
+
+    /* ---- TAB SWITCHING ---- */
+
+    function switchTab(tab) {
+      // Toggle active class on tab buttons
+      document.querySelectorAll(".tab-btn").forEach((btn, i) => {
+        btn.classList.toggle("active", (tab === "login" && i === 0) || (tab === "register" && i === 1));
+      });
+
+      // Show/hide form sections
+      document.getElementById("loginSection").classList.toggle("active", tab === "login");
+      document.getElementById("registerSection").classList.toggle("active", tab === "register");
+
+      // Clear any messages when switching tabs
+      clearMessage("loginMsg");
+      clearMessage("registerMsg");
+    }
+
+
+    /* ---- REGISTER LOGIC ---- */
+
+    function handleRegister() {
+      // 1. Read what the user typed
+      const name     = document.getElementById("regName").value.trim();
+      const email    = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      // 2. Validate inputs (basic checks)
+      if (!name || !email || !password) {
+        showMessage("registerMsg", "error", "Please fill in all fields.");
+        return;
+      }
+      if (password.length < 6) {
+        showMessage("registerMsg", "error", "Password must be at least 6 characters.");
+        return;
+      }
+
+      // 3. Check if email already exists (like a UNIQUE constraint in SQL)
+      if (findUserByEmail(email)) {
+        showMessage("registerMsg", "error", "This email is already registered.");
+        return;
+      }
+
+      // 4. Create a new user object
+      const newUser = {
+        name:       name,
+        email:      email.toLowerCase(),
+        password:   password,          // NOTE: In real apps NEVER store plain passwords!
+        registered: new Date().toLocaleString()
+      };
+
+      // 5. Save to "database" (localStorage)
+      const users = getAllUsers();
+      users.push(newUser);             // add new user to the array
+      saveAllUsers(users);             // save the updated array
+
+      // 6. Confirm success
+      showMessage("registerMsg", "success", "Account created! You can now login.");
+      document.getElementById("regName").value     = "";
+      document.getElementById("regEmail").value    = "";
+      document.getElementById("regPassword").value = "";
+    }
+
+
+    /* ---- LOGIN LOGIC ---- */
+
+    function handleLogin() {
+      // 1. Read what the user typed
+      const email    = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      // 2. Validate inputs
+      if (!email || !password) {
+        showMessage("loginMsg", "error", "Please enter your email and password.");
+        return;
+      }
+
+      // 3. Find the user in our "database"
+      const user = findUserByEmail(email);
+
+      // 4. Check if user exists and password matches
+      if (!user || user.password !== password) {
+        showMessage("loginMsg", "error", "Invalid email or password.");
+        return;
+      }
+
+      // 5. Login success — show the welcome screen
+      showWelcome(user);
+    }
+
+
+    /* ---- SHOW WELCOME SCREEN ---- */
+
+    function showWelcome(user) {
+      document.getElementById("formArea").style.display    = "none";
+      document.getElementById("welcomeArea").classList.add("active");
+      document.getElementById("welcomeName").textContent  = user.name;
+      document.getElementById("welcomeEmail").textContent = user.email;
+      document.getElementById("welcomeDate").textContent  = user.registered;
+    }
+
+
+    /* ---- LOGOUT ---- */
+
+    function handleLogout() {
+      document.getElementById("formArea").style.display = "block";
+      document.getElementById("welcomeArea").classList.remove("active");
+      document.getElementById("loginEmail").value    = "";
+      document.getElementById("loginPassword").value = "";
+      clearMessage("loginMsg");
+    }
+
+
+    /* ---- UI HELPERS ---- */
+
+    function showMessage(id, type, text) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className   = "message " + type; // applies .success or .error CSS
+    }
+
+    function clearMessage(id) {
+      const el = document.getElementById(id);
+      el.textContent = "";
+      el.className   = "message";
+    }
+
+
+    /* ---- DATABASE VIEWER (educational) ----
+       Shows the raw localStorage data on screen so you can
+       see exactly what gets saved when you register.
+    */
+    function refreshDbViewer() {
+      const users = getAllUsers();
+      const viewer = document.getElementById("dbViewer");
+
+      if (users.length === 0) {
+        viewer.textContent = "// No users registered yet.";
+        return;
+      }
+
+      // Pretty-print the JSON so it's easy to read
+      viewer.textContent = JSON.stringify(users, null, 2);
+    }
+
+    // Load the viewer on page start
+    refreshDbViewer();
+
+  </script>
+</body>
+</html>
